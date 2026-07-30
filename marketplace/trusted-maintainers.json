@@ -1,0 +1,14 @@
+{
+  "catalogUrl": "https://officialjuicedesigns.github.io/OPL-Evolution/marketplace/catalog.json",
+  "format": "opl-evolution-marketplace-trust",
+  "keys": [
+    {
+      "algorithm": "Ed25519",
+      "keyId": "dev-maintainer-1",
+      "publicKey": "cNbBronR/kg/knMG+FEOS2MmhTursO2bnCEaij9V0wo=",
+      "status": "active"
+    }
+  ],
+  "threshold": 1,
+  "version": 1
+}
