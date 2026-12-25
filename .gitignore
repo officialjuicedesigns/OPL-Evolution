@@ -64,3 +64,6 @@ docs/BASELINE_SOURCE.md
 docs/ENVIRONMENT_REPORT.md
 docs/MILESTONE_*.md
 docs/TOOLCHAIN_SETUP.md
+dist-out/
+boot/tests/test_boot_core
+boot/irx_*.c

@@ -877,7 +877,7 @@ static int checkLoadConfigHDD(int types)
 // When this function is called, the current device for loading/saving config is the memory card.
 static int tryAlternateDevice(int types)
 {
-    char pwd[8];
+    char pwd[256];
     int value;
     DIR *dir;
 
@@ -885,6 +885,11 @@ static int tryAlternateDevice(int types)
 
     // First, try the device that OPL booted from.
     if (!strncmp(pwd, "mass", 4) && (pwd[4] == ':' || pwd[5] == ':')) {
+#ifdef OPL_EVO_STANDALONE
+        // The IOP reset unmounted the boot drive. Without this wait a slow drive
+        // looks like a drive without settings.
+        bdmWaitForAnyDevice(5000);
+#endif
         if ((value = checkLoadConfigBDM(types)) != 0)
             return value;
     } else if (!strncmp(pwd, "hdd", 3) && (pwd[3] == ':' || pwd[4] == ':')) {
@@ -899,6 +904,18 @@ static int tryAlternateDevice(int types)
     // Check HDD
     if ((value = checkLoadConfigHDD(types)) != 0)
         return value;
+
+#ifdef OPL_EVO_STANDALONE
+    // Evolution keeps new settings on the drive that it booted from, to save memory card space.
+    // This function also runs when only the network file is missing. Then the loaded settings stay in use.
+    if (configGetByType(CONFIG_OPL)->head == NULL && !strncmp(pwd, "mass", 4) && (pwd[4] == ':' || pwd[5] == ':')) {
+        *(strchr(pwd, ':') + 1) = '\0';
+        configEnd();
+        configInit(pwd);
+        showCfgPopup = 0;
+        return 0;
+    }
+#endif
 
     // At this point, the user has no loadable config files on any supported device, so try to find a device to save on.
     // We don't want to get users into alternate mode for their very first launch of OPL (i.e no config file at all, but still want to save on MC)
@@ -1094,7 +1111,7 @@ static int trySaveConfigMC(int types)
 
 static int trySaveAlternateDevice(int types)
 {
-    char pwd[8];
+    char pwd[256];
     int value;
 
     getcwd(pwd, sizeof(pwd));

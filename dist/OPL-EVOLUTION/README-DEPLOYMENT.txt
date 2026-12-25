@@ -4,6 +4,9 @@ OPL Evolution 0.27.0-alpha - Native VMC Management
 Evolution owns the executable, game library, launch coordinator, and settings
 screen. The original OPL menu system is not linked into this ELF.
 
+To start Evolution from USB through Free McBoot without wLaunchELF, see
+docs/EXTERNAL_STORAGE_BOOT.md in the source repository.
+
 USB test installation
 ---------------------
 

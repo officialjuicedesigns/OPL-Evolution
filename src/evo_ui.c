@@ -11,6 +11,7 @@
 #include "include/evo_ps1_art.h"
 #include "include/evo_settings.h"
 #include "include/evo_ui.h"
+#include "include/bdmsupport.h"
 #include "include/config.h"
 #include "include/fntsys.h"
 #include "include/gui.h"
@@ -112,7 +113,8 @@ enum evo_vmc_row {
     EVO_VMC_ROW_COUNT
 };
 
-typedef struct {
+typedef struct
+{
     int status;
     int error;
     int progress;
@@ -178,6 +180,7 @@ static evo_vmc_status_t evoVmcStatus;
 static char evoPs1Games[EVO_PS1_MAX_GAMES][EVO_PS1_NAME_MAX];
 static int evoPs1GameCount;
 static int evoPs1Selection;
+static unsigned int evoPs1Generation;
 static int evoLaunchInProgress;
 static int evoLaunchRequest;
 static char evoLaunchNotice[64];
@@ -288,6 +291,21 @@ static void evoRescanPs1(void)
     }
 }
 
+/*
+ * USB drives often mount after the first PS1 scan at startup. Scan again when
+ * a drive is mounted or removed.
+ */
+static void evoRescanPs1OnDeviceChange(void)
+{
+    const unsigned int generation = bdmGetGeneration();
+
+    if (generation == evoPs1Generation)
+        return;
+
+    evoPs1Generation = generation;
+    evoRescanPs1();
+}
+
 static void evoSetLibraryFilter(int filter)
 {
     if (filter < 0)
@@ -326,6 +344,7 @@ static void evoLaunchPs1Game(void)
     char selector[EVO_PS1_NAME_MAX + 32];
     char *argv[1];
     int mode;
+    int fd;
 
     if (evoPs1GameCount <= 0 || evoPs1Selection < 0 || evoPs1Selection >= evoPs1GameCount) {
         sfxPlay(SFX_CANCEL);
@@ -337,12 +356,24 @@ static void evoLaunchPs1Game(void)
     snprintf(selector, sizeof(selector), "mass:/POPS/XX.%s.ELF", gameName);
     argv[0] = selector;
 
+    /* deinit() cannot be undone, so check the loader before it. */
+    fd = open(evoPs1PopstarterPath, O_RDONLY);
+    if (fd < 0) {
+        snprintf(evoPs1Notice, sizeof(evoPs1Notice), "POPSTARTER.ELF is no longer available.");
+        sfxPlay(SFX_CANCEL);
+        return;
+    }
+    close(fd);
+
     mode = oplPath2Mode(evoPs1PopstarterPath);
     if (mode < 0)
         mode = APP_MODE;
 
     deinit(UNMOUNT_EXCEPTION, mode);
     evoExecElfNoIopReset(evoPs1PopstarterPath, 1, argv);
+
+    /* The UI no longer exists here. Return to the PS2 Browser. */
+    exit(0);
 }
 
 static void evoLaunchSelectedPs2(void)
@@ -563,7 +594,7 @@ static void evoMemoryCardStatusCompact(int port, char *text, size_t size)
         evoMemoryCardFormatted[port] == MC_FORMATTED) {
         const int freeTenths = (evoMemoryCardFree[port] * 10) / 1024;
         if (freeTenths > 0)
-            snprintf(text, size, "%d.%d MB free",
+            snprintf(text, size, "%d.%d MB",
                      freeTenths / 10, freeTenths % 10);
         else
             snprintf(text, size, "Ready");
@@ -606,6 +637,20 @@ static int evoDrawTexture(int textureId, int x, int y, int width, int height, u6
         return 1;
     }
     return 0;
+}
+
+/*
+ * Draw the PS2 cover inside its 95x174 frame. The art is drawn with
+ * SCALING_RATIO, so a 116 pixel width shrinks to 87 only in 16:9 mode. In 4:3
+ * mode, scale both sides to keep the shape, and center the art.
+ */
+static int evoDrawPs2Cover(void)
+{
+    const int frameWidth = 87;
+    const int height = (166 * frameWidth) / rmWideScale(116);
+    const int width = (116 * frameWidth) / rmWideScale(116);
+
+    return evoEngineDrawSelectedCover(421, 71 + (166 - height) / 2, width, height);
 }
 
 static void evoDrawOutline(int x, int y, int width, int height, u64 color)
@@ -718,9 +763,10 @@ static void evoDrawStatusStrip(const char *message)
     int height;
 
     rmGetScreenExtents(&width, &height);
-    rmDrawRect(0, height - 30, width, 30, evoColPanelStrong);
-    rmDrawLine(0, height - 30, width, height - 30, evoColBlue);
-    fntRenderString(EVO_MAIN_FONT, 12, height - 23, ALIGN_NONE, width - 24, 22, message, evoColMuted);
+    /* Cover the whole button legend of the background. It does not apply here. */
+    rmDrawRect(0, height - 48, width, 48, evoColPanelStrong);
+    rmDrawLine(0, height - 48, width, height - 48, evoColBlue);
+    fntRenderString(EVO_MAIN_FONT, 20, height - 41, ALIGN_NONE, width - 40, 22, message, evoColMuted);
 }
 
 static void evoDrawNavigation(void)
@@ -803,7 +849,7 @@ static void evoDrawSelectionPanel(void)
         rmDrawLine(400, 52, 400, 345, evoColCyan);
     evoDrawOutline(417, 67, 95, 174, evoColBlue);
     if (!(evoLibraryFilter == EVO_LIBRARY_PS2 &&
-          evoEngineDrawSelectedCover(421, 71, 116, 166)))
+          evoDrawPs2Cover()))
         fntRenderString(EVO_MAIN_FONT, 464, 143, ALIGN_CENTER, 84, 24, "NO ART", evoColMuted);
 
     snprintf(countText, sizeof(countText), "%d of %d", position, total);
@@ -813,11 +859,11 @@ static void evoDrawSelectionPanel(void)
     evoDrawSmallText(529, 133, 98, source, evoColWhite);
     evoDrawSmallText(529, 165, 98, "ID", evoColCyan);
     evoDrawSmallText(529, 182, 98,
-                    startup[0] ? startup : "--", evoColWhite);
+                     startup[0] ? startup : "--", evoColWhite);
     evoDrawSmallText(529, 214, 98, "ITEM", evoColCyan);
     evoDrawSmallText(529, 231, 98, countText, evoColMuted);
     evoDrawOutline(408, 264, 219, 58, evoColBlue);
-    evoDrawSmallText(417, 274, 201, "Press X to open the selected title.", evoColMuted);
+    evoDrawSmallText(417, 274, 201, "Press X to open this title.", evoColMuted);
 }
 
 static void evoDrawLibrary(void)
@@ -870,9 +916,9 @@ static void evoDrawSystemCards(void)
 
     evoDrawControllerIcon(27, 372, evoColMuted);
     evoDrawControllerIcon(27, 400, evoColMuted);
-    evoDrawSmallText(48, 365, 78, "DUALSHOCK 2", evoColWhite);
+    evoDrawSmallText(48, 365, 102, "DUALSHOCK 2", evoColWhite);
     evoDrawSmallText(48, 378, 78, controller1, evoColMuted);
-    evoDrawSmallText(48, 393, 78, "DUALSHOCK 2", evoColWhite);
+    evoDrawSmallText(48, 393, 102, "DUALSHOCK 2", evoColWhite);
     evoDrawSmallText(48, 406, 78, controller2, evoColMuted);
     if (controller1Connected)
         rmDrawRect(132, 377, 18, 4, evoColGreen);
@@ -886,23 +932,31 @@ static void evoDrawSystemCards(void)
     evoDrawSmallText(264, 365, 46, "SLOT 2", evoColWhite);
     evoDrawSmallText(264, 381, 46, memoryCard2, evoColMuted);
     if (evoMemoryCardType[0] == MC_TYPE_PS2 &&
-        evoMemoryCardFormatted[0] == MC_FORMATTED)
+        evoMemoryCardFormatted[0] == MC_FORMATTED) {
+        if ((evoMemoryCardFree[0] * 10) / 1024 > 0)
+            evoDrawSmallText(193, 393, 50, "free", evoColMuted);
         rmDrawRect(193, 407, 44, 3, evoColGreen);
+    }
     if (evoMemoryCardType[1] == MC_TYPE_PS2 &&
-        evoMemoryCardFormatted[1] == MC_FORMATTED)
+        evoMemoryCardFormatted[1] == MC_FORMATTED) {
+        if ((evoMemoryCardFree[1] * 10) / 1024 > 0)
+            evoDrawSmallText(264, 393, 46, "free", evoColMuted);
         rmDrawRect(264, 407, 40, 3, evoColGreen);
+    }
 
     evoDrawStorageIcon(329, 369, evoColMuted);
     evoDrawSmallText(349, 366, 63, "HDD", evoColWhite);
     evoDrawSmallText(349, 382, 63,
-                     gHDDStartMode == START_MODE_AUTO ? "Auto" :
-                     gHDDStartMode == START_MODE_MANUAL ? "Manual" : "Off",
+                     gHDDStartMode == START_MODE_AUTO   ? "Auto" :
+                     gHDDStartMode == START_MODE_MANUAL ? "Manual" :
+                                                          "Off",
                      evoColMuted);
     evoDrawUsbIcon(415, 368, evoColMuted);
     evoDrawSmallText(435, 366, 59, "USB", evoColWhite);
     evoDrawSmallText(435, 382, 59,
-                     gBDMStartMode == START_MODE_AUTO ? "Auto" :
-                     gBDMStartMode == START_MODE_MANUAL ? "Manual" : "Off",
+                     gBDMStartMode == START_MODE_AUTO   ? "Auto" :
+                     gBDMStartMode == START_MODE_MANUAL ? "Manual" :
+                                                          "Off",
                      evoColMuted);
     snprintf(storage, sizeof(storage), "PS1: %d title%s", evoPs1GameCount,
              evoPs1GameCount == 1 ? "" : "s");
@@ -921,8 +975,9 @@ static void evoDrawSystemCards(void)
                          ps2_ip_use_dhcp ? "DHCP" : "Static IP", evoColMuted);
     }
     evoDrawSmallText(537, 404, 79,
-                     gETHStartMode == START_MODE_AUTO ? "SMB Auto" :
-                     gETHStartMode == START_MODE_MANUAL ? "SMB Manual" : "SMB Off",
+                     gETHStartMode == START_MODE_AUTO   ? "SMB Auto" :
+                     gETHStartMode == START_MODE_MANUAL ? "SMB Manual" :
+                                                          "SMB Off",
                      evoColMuted);
 }
 
@@ -949,14 +1004,14 @@ static void evoDrawHome(void)
     evoDrawEngineList(174, 88, 211, 41, 6);
 
     evoDrawOutline(417, 67, 95, 174, evoColBlue);
-    if (!evoEngineDrawSelectedCover(421, 71, 116, 166))
+    if (!evoDrawPs2Cover())
         fntRenderString(EVO_MAIN_FONT, 464, 143, ALIGN_CENTER, 84, 22, "NO ART", evoColMuted);
 
     evoDrawSmallText(529, 67, 98, "TITLE", evoColCyan);
     evoDrawSmallText(529, 84, 98, title, evoColWhite);
     evoDrawSmallText(529, 116, 98, "GAME ID", evoColCyan);
     evoDrawSmallText(529, 133, 98,
-                    startup[0] ? startup : "--", evoColWhite);
+                     startup[0] ? startup : "--", evoColWhite);
     evoDrawSmallText(529, 165, 98, "PLATFORM", evoColCyan);
     evoDrawSmallText(529, 182, 98, "PS2", evoColWhite);
     evoDrawSmallText(529, 214, 98, "SOURCE", evoColCyan);
@@ -1006,6 +1061,8 @@ static void evoVmcBegin(void)
                                   sizeof(evoVmcName[0]),
                                   evoVmcName[1],
                                   sizeof(evoVmcName[1]))) {
+        evoVmcMode[0] = EVO_VMC_PHYSICAL;
+        evoVmcMode[1] = EVO_VMC_PHYSICAL;
         snprintf(evoVmcNotice, sizeof(evoVmcNotice),
                  "Select a PS2 game before configuring VMCs.");
         return;
@@ -1031,8 +1088,13 @@ static void evoVmcPoll(void)
 
     result = fileXioDevctl("genvmc:", 0xC0DE0003, NULL, 0,
                            &evoVmcStatus, sizeof(evoVmcStatus));
-    if (result != 0)
+    if (result != 0) {
+        evoVmcBusy = 0;
+        snprintf(evoVmcNotice, sizeof(evoVmcNotice),
+                 "Slot %d VMC status is unavailable (%d).",
+                 evoVmcBusySlot + 1, result);
         return;
+    }
 
     evoVmcStatus.message[sizeof(evoVmcStatus.message) - 1] = '\0';
     if (evoVmcStatus.status == 0) {
@@ -1065,6 +1127,13 @@ static void evoVmcCreate(int slot)
         return;
     }
 
+    if (!evoEngineHasPs2()) {
+        snprintf(evoVmcNotice, sizeof(evoVmcNotice),
+                 "Select a PS2 game before configuring VMCs.");
+        sfxPlay(SFX_CANCEL);
+        return;
+    }
+
     evoVmcBuildName(slot);
     currentSize = evoEngineCheckSelectedVMC(evoVmcName[slot], 0);
     if (currentSize == evoVmcSize()) {
@@ -1073,6 +1142,29 @@ static void evoVmcCreate(int slot)
                  slot + 1, currentSize);
         sfxPlay(SFX_CONFIRM);
         return;
+    }
+
+    /*
+     * sysCheckVMC() deletes an existing file when the requested size differs.
+     * -1 means that no file exists. Any other value is a card that can hold
+     * saves, so the user must agree before it is replaced.
+     */
+    if (currentSize >= 0) {
+        char question[160];
+
+        if (currentSize > 0)
+            snprintf(question, sizeof(question),
+                     "Erase %s (%d MB) and ALL its saves?",
+                     evoVmcName[slot], currentSize);
+        else
+            snprintf(question, sizeof(question),
+                     "Erase damaged card %s and ALL its data?",
+                     evoVmcName[slot]);
+        if (!guiMsgBox(question, 1, NULL)) {
+            snprintf(evoVmcNotice, sizeof(evoVmcNotice),
+                     "Slot %d VMC was kept.", slot + 1);
+            return;
+        }
     }
 
     evoEngineCheckSelectedVMC(evoVmcName[slot], evoVmcSize());
@@ -1087,16 +1179,14 @@ static void evoVmcCreate(int slot)
 static void evoDrawMemoryCards(void)
 {
     static const char *const modeNames[] = {
-        "Physical card", "Generic VMC", "Per-game VMC"
-    };
+        "Physical card", "Generic VMC", "Per-game VMC"};
     static const char *const rowNames[] = {
         "Slot 1 assignment",
         "Slot 2 assignment",
         "VMC file size",
         "Create / verify Slot 1",
         "Create / verify Slot 2",
-        "Save game assignments"
-    };
+        "Save game assignments"};
     char value[96];
     const char *gameName = evoEngineGetName(evoEngineGetSelected());
     int row;
@@ -1105,7 +1195,8 @@ static void evoDrawMemoryCards(void)
     evoDrawText(174, 62, "VIRTUAL MEMORY CARDS", evoColCyan);
     evoDrawSmallText(174, 84, 340,
                      gameName && gameName[0] ? gameName :
-                     "No PS2 game selected", evoColWhite);
+                                               "No PS2 game selected",
+                     evoColWhite);
 
     for (row = 0; row < EVO_VMC_ROW_COUNT; row++) {
         const int y = 119 + row * 32;
@@ -1128,7 +1219,8 @@ static void evoDrawMemoryCards(void)
             const int slot = row - EVO_VMC_ROW_CREATE1;
             snprintf(value, sizeof(value), "%s",
                      evoVmcMode[slot] == EVO_VMC_PHYSICAL ?
-                         "Not required" : evoVmcName[slot]);
+                         "Not required" :
+                         evoVmcName[slot]);
         } else if (row == EVO_VMC_ROW_SAVE) {
             snprintf(value, sizeof(value), "Write CFG");
         }
@@ -1154,7 +1246,7 @@ static void evoDrawMemoryCards(void)
     } else {
         evoDrawSmallText(174, 330, 340,
                          evoVmcNotice[0] ? evoVmcNotice :
-                         "Create the VMC, then save its game assignment.",
+                                           "Create the VMC, then save its game assignment.",
                          evoVmcNotice[0] ? evoColCyan : evoColMuted);
     }
 }
@@ -1190,19 +1282,21 @@ static void evoDrawSettings(void)
         rmDrawLine(161, 52, 520, 52, evoColCyan);
     evoDrawText(174, 62, "SETTINGS", evoColCyan);
     for (setting = 0; setting < evoSettingsGetCount(); setting++) {
-        const int y = 91 + setting * 26;
+        const int y = 91 + setting * 24;
 
         evoSettingsGetValue(setting, value, sizeof(value));
         if (evoFocus == EVO_FOCUS_CONTENT && setting == selected) {
-            rmDrawRect(168, y - 4, 350, 24, evoColPanelStrong);
-            evoDrawOutline(168, y - 4, 350, 24, evoColCyan);
+            rmDrawRect(168, y - 3, 350, 22, evoColPanelStrong);
+            evoDrawOutline(168, y - 3, 350, 22, evoColCyan);
         }
         evoDrawClippedText(178, y, 238, evoSettingsGetName(setting),
                            setting == selected && evoFocus == EVO_FOCUS_CONTENT ?
-                               evoColWhite : evoColMuted);
+                               evoColWhite :
+                               evoColMuted);
         evoDrawClippedText(438, y, 70, value,
                            setting == selected && evoFocus == EVO_FOCUS_CONTENT ?
-                               evoColCyan : evoColWhite);
+                               evoColCyan :
+                               evoColWhite);
     }
 
     evoDrawSmallText(529, 92, 98, "CONTROLS", evoColCyan);
@@ -1214,7 +1308,7 @@ static void evoDrawSettings(void)
     evoDrawSmallText(529, 268, 98, "Discard / Back", evoColMuted);
     evoDrawSmallText(174, 330, 340,
                      evoSettingsNotice[0] ? evoSettingsNotice :
-                     "Display-mode changes take effect after restarting Evolution.",
+                                            "Restart Evolution to apply display changes.",
                      evoSettingsNotice[0] ? evoColCyan : evoColMuted);
 }
 
@@ -1222,6 +1316,7 @@ static void evoDrawPs1(void)
 {
     char countText[48];
     char title[EVO_PS1_NAME_MAX];
+    char notice[sizeof(evoPs1Notice)];
     int first;
     int row;
 
@@ -1274,7 +1369,9 @@ static void evoDrawPs1(void)
     snprintf(countText, sizeof(countText), "%d of %d", evoPs1GameCount > 0 ? evoPs1Selection + 1 : 0, evoPs1GameCount);
     evoDrawText(529, 252, "ITEM", evoColCyan);
     evoDrawText(529, 274, countText, evoColMuted);
-    fntRenderString(EVO_MAIN_FONT, 414, 311, ALIGN_NONE, 210, 28, evoPs1Notice, evoColMuted);
+    snprintf(notice, sizeof(notice), "%s", evoPs1Notice);
+    fntFitString(EVO_MAIN_FONT, notice, 210);
+    fntRenderString(EVO_MAIN_FONT, 414, 299, ALIGN_NONE, 210, 28, notice, evoColMuted);
 }
 
 static void evoDrawSection(void)
@@ -1478,6 +1575,7 @@ void evoUiSetEnabled(int enabled)
         evoOverlaySelection = 0;
         evoOverlayNotice[0] = '\0';
         evoSettingsNotice[0] = '\0';
+        evoPs1Generation = bdmGetGeneration();
         evoRescanPs1();
     }
 }
@@ -1601,7 +1699,8 @@ void evoUiHandleInputMain(void)
             evoLaunchRequest = EVO_LAUNCH_NONE;
             evoBootPlay(EVO_BOOT_PS1, evoPs1Device,
                         evoPs1GameCount > 0 ?
-                            evoPs1Games[evoPs1Selection] : NULL);
+                            evoPs1Games[evoPs1Selection] :
+                            NULL);
             evoLaunchPs1Game();
         }
 
@@ -1643,6 +1742,13 @@ void evoUiHandleInputMain(void)
         }
         return;
     }
+
+    /* Creation is asynchronous. Leaving this page could launch a game or
+     * power off while the card file is still being written. */
+    if (evoVmcBusy)
+        return;
+
+    evoRescanPs1OnDeviceChange();
 
     if (evoOverlay != EVO_OVERLAY_NONE) {
         evoHandleOverlayInput();
@@ -1752,10 +1858,6 @@ void evoUiHandleInputMain(void)
             evoLaunchRequest = EVO_LAUNCH_NONE;
         }
     } else if (evoSection == EVO_MEMORY_CARDS) {
-        if (evoVmcBusy) {
-            /* Creation is asynchronous; keep this screen alive until done. */
-            return;
-        }
         if (getKeyOn(KEY_UP)) {
             evoVmcSelection = evoVmcSelection > 0 ?
                                   evoVmcSelection - 1 :
@@ -1841,8 +1943,7 @@ void evoUiHandleInputMain(void)
         } else if (getKeyOn(KEY_SQUARE)) {
             const int saved = evoSettingsSave();
             snprintf(evoSettingsNotice, sizeof(evoSettingsNotice),
-                     "%s", saved ? "Evolution settings saved." :
-                                   "Settings changed, but the save failed.");
+                     "%s", saved ? "Evolution settings saved." : "Settings changed, but the save failed.");
             sfxPlay(saved ? SFX_CONFIRM : SFX_CANCEL);
         } else if (getKeyOn(evoCancelButton())) {
             evoSettingsDiscard();
@@ -1928,7 +2029,7 @@ void evoUiRenderControllers(void)
                 evoControllerNotice[0] ? evoControllerNotice : "Confirm: pairing and PADEMU settings",
                 evoColMuted);
     evoDrawSystemCards();
-    evoDrawStatusStrip("Up/Down: Inspect player  |  Confirm: Settings  |  Square: Re-enable 2 wireless slots  |  Back");
+    evoDrawStatusStrip("Up/Down: Player  |  Confirm: Settings  |  Square: Re-enable wireless  |  Back");
 }
 
 void evoUiHandleInputControllers(void)

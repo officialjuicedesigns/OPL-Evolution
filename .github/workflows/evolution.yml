@@ -1,0 +1,39 @@
+name: CI-evolution
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  evolution:
+    runs-on: ubuntu-latest
+    # Keep this digest the same as in scripts/setup-ps2dev.sh.
+    container: ps2dev/ps2dev@sha256:5cc2274c1643a09865c0ca33a5e76b92bac233c41bb35838f545de19e5d814ff
+    steps:
+    - name: Install build tools
+      run: apk add bash build-base git python3 py3-yaml zip
+
+    - name: git checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+    - name: Build OPL Evolution
+      run: make evolution
+
+    - name: Build OPL-EVO-BOOT
+      run: make -C boot
+
+    - name: Test and package
+      run: |
+        ./scripts/package-evolution.sh | tee size-report.txt
+        { echo '```'; cat size-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: OPL-EVOLUTION
+        path: dist-out/*.zip

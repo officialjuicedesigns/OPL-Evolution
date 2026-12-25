@@ -374,10 +374,17 @@ int sbReadList(base_game_info_t **list, const char *prefix, int *fsize, int *gam
     int count;
     char path[256];
 
+#ifdef OPL_EVO_STANDALONE
+    // Evolution draws this array directly, so do not free it during a frame.
+    guiLock();
+#endif
     free(*list);
     *list = NULL;
     *fsize = -1;
     *gamecount = 0;
+#ifdef OPL_EVO_STANDALONE
+    guiUnlock();
+#endif
 
     // temporary storage for the game names
     struct game_list_t *dlist_head = NULL;
