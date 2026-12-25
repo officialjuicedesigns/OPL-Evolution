@@ -14,7 +14,7 @@
 #include <string.h>
 #include <strings.h>
 
-#define EVO_PS1_ART_KEY_MAX 128
+#define EVO_PS1_ART_KEY_MAX  128
 #define EVO_PS1_ART_PATH_MAX 256
 
 static GSTEXTURE evoPs1Cover;

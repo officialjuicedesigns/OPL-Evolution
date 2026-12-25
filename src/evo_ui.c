@@ -113,7 +113,8 @@ enum evo_vmc_row {
     EVO_VMC_ROW_COUNT
 };
 
-typedef struct {
+typedef struct
+{
     int status;
     int error;
     int progress;
@@ -843,7 +844,7 @@ static void evoDrawSelectionPanel(void)
     evoDrawSmallText(529, 133, 98, source, evoColWhite);
     evoDrawSmallText(529, 165, 98, "ID", evoColCyan);
     evoDrawSmallText(529, 182, 98,
-                    startup[0] ? startup : "--", evoColWhite);
+                     startup[0] ? startup : "--", evoColWhite);
     evoDrawSmallText(529, 214, 98, "ITEM", evoColCyan);
     evoDrawSmallText(529, 231, 98, countText, evoColMuted);
     evoDrawOutline(408, 264, 219, 58, evoColBlue);
@@ -925,14 +926,16 @@ static void evoDrawSystemCards(void)
     evoDrawStorageIcon(329, 369, evoColMuted);
     evoDrawSmallText(349, 366, 63, "HDD", evoColWhite);
     evoDrawSmallText(349, 382, 63,
-                     gHDDStartMode == START_MODE_AUTO ? "Auto" :
-                     gHDDStartMode == START_MODE_MANUAL ? "Manual" : "Off",
+                     gHDDStartMode == START_MODE_AUTO   ? "Auto" :
+                     gHDDStartMode == START_MODE_MANUAL ? "Manual" :
+                                                          "Off",
                      evoColMuted);
     evoDrawUsbIcon(415, 368, evoColMuted);
     evoDrawSmallText(435, 366, 59, "USB", evoColWhite);
     evoDrawSmallText(435, 382, 59,
-                     gBDMStartMode == START_MODE_AUTO ? "Auto" :
-                     gBDMStartMode == START_MODE_MANUAL ? "Manual" : "Off",
+                     gBDMStartMode == START_MODE_AUTO   ? "Auto" :
+                     gBDMStartMode == START_MODE_MANUAL ? "Manual" :
+                                                          "Off",
                      evoColMuted);
     snprintf(storage, sizeof(storage), "PS1: %d title%s", evoPs1GameCount,
              evoPs1GameCount == 1 ? "" : "s");
@@ -951,8 +954,9 @@ static void evoDrawSystemCards(void)
                          ps2_ip_use_dhcp ? "DHCP" : "Static IP", evoColMuted);
     }
     evoDrawSmallText(537, 404, 79,
-                     gETHStartMode == START_MODE_AUTO ? "SMB Auto" :
-                     gETHStartMode == START_MODE_MANUAL ? "SMB Manual" : "SMB Off",
+                     gETHStartMode == START_MODE_AUTO   ? "SMB Auto" :
+                     gETHStartMode == START_MODE_MANUAL ? "SMB Manual" :
+                                                          "SMB Off",
                      evoColMuted);
 }
 
@@ -986,7 +990,7 @@ static void evoDrawHome(void)
     evoDrawSmallText(529, 84, 98, title, evoColWhite);
     evoDrawSmallText(529, 116, 98, "GAME ID", evoColCyan);
     evoDrawSmallText(529, 133, 98,
-                    startup[0] ? startup : "--", evoColWhite);
+                     startup[0] ? startup : "--", evoColWhite);
     evoDrawSmallText(529, 165, 98, "PLATFORM", evoColCyan);
     evoDrawSmallText(529, 182, 98, "PS2", evoColWhite);
     evoDrawSmallText(529, 214, 98, "SOURCE", evoColCyan);
@@ -1154,16 +1158,14 @@ static void evoVmcCreate(int slot)
 static void evoDrawMemoryCards(void)
 {
     static const char *const modeNames[] = {
-        "Physical card", "Generic VMC", "Per-game VMC"
-    };
+        "Physical card", "Generic VMC", "Per-game VMC"};
     static const char *const rowNames[] = {
         "Slot 1 assignment",
         "Slot 2 assignment",
         "VMC file size",
         "Create / verify Slot 1",
         "Create / verify Slot 2",
-        "Save game assignments"
-    };
+        "Save game assignments"};
     char value[96];
     const char *gameName = evoEngineGetName(evoEngineGetSelected());
     int row;
@@ -1172,7 +1174,8 @@ static void evoDrawMemoryCards(void)
     evoDrawText(174, 62, "VIRTUAL MEMORY CARDS", evoColCyan);
     evoDrawSmallText(174, 84, 340,
                      gameName && gameName[0] ? gameName :
-                     "No PS2 game selected", evoColWhite);
+                                               "No PS2 game selected",
+                     evoColWhite);
 
     for (row = 0; row < EVO_VMC_ROW_COUNT; row++) {
         const int y = 119 + row * 32;
@@ -1195,7 +1198,8 @@ static void evoDrawMemoryCards(void)
             const int slot = row - EVO_VMC_ROW_CREATE1;
             snprintf(value, sizeof(value), "%s",
                      evoVmcMode[slot] == EVO_VMC_PHYSICAL ?
-                         "Not required" : evoVmcName[slot]);
+                         "Not required" :
+                         evoVmcName[slot]);
         } else if (row == EVO_VMC_ROW_SAVE) {
             snprintf(value, sizeof(value), "Write CFG");
         }
@@ -1221,7 +1225,7 @@ static void evoDrawMemoryCards(void)
     } else {
         evoDrawSmallText(174, 330, 340,
                          evoVmcNotice[0] ? evoVmcNotice :
-                         "Create the VMC, then save its game assignment.",
+                                           "Create the VMC, then save its game assignment.",
                          evoVmcNotice[0] ? evoColCyan : evoColMuted);
     }
 }
@@ -1266,10 +1270,12 @@ static void evoDrawSettings(void)
         }
         evoDrawClippedText(178, y, 238, evoSettingsGetName(setting),
                            setting == selected && evoFocus == EVO_FOCUS_CONTENT ?
-                               evoColWhite : evoColMuted);
+                               evoColWhite :
+                               evoColMuted);
         evoDrawClippedText(438, y, 70, value,
                            setting == selected && evoFocus == EVO_FOCUS_CONTENT ?
-                               evoColCyan : evoColWhite);
+                               evoColCyan :
+                               evoColWhite);
     }
 
     evoDrawSmallText(529, 92, 98, "CONTROLS", evoColCyan);
@@ -1281,7 +1287,7 @@ static void evoDrawSettings(void)
     evoDrawSmallText(529, 268, 98, "Discard / Back", evoColMuted);
     evoDrawSmallText(174, 330, 340,
                      evoSettingsNotice[0] ? evoSettingsNotice :
-                     "Display-mode changes take effect after restarting Evolution.",
+                                            "Display-mode changes take effect after restarting Evolution.",
                      evoSettingsNotice[0] ? evoColCyan : evoColMuted);
 }
 
@@ -1669,7 +1675,8 @@ void evoUiHandleInputMain(void)
             evoLaunchRequest = EVO_LAUNCH_NONE;
             evoBootPlay(EVO_BOOT_PS1, evoPs1Device,
                         evoPs1GameCount > 0 ?
-                            evoPs1Games[evoPs1Selection] : NULL);
+                            evoPs1Games[evoPs1Selection] :
+                            NULL);
             evoLaunchPs1Game();
         }
 
@@ -1912,8 +1919,7 @@ void evoUiHandleInputMain(void)
         } else if (getKeyOn(KEY_SQUARE)) {
             const int saved = evoSettingsSave();
             snprintf(evoSettingsNotice, sizeof(evoSettingsNotice),
-                     "%s", saved ? "Evolution settings saved." :
-                                   "Settings changed, but the save failed.");
+                     "%s", saved ? "Evolution settings saved." : "Settings changed, but the save failed.");
             sfxPlay(saved ? SFX_CONFIRM : SFX_CANCEL);
         } else if (getKeyOn(evoCancelButton())) {
             evoSettingsDiscard();

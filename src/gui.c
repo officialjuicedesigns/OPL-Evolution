@@ -88,27 +88,27 @@ typedef struct
 
 static gui_screen_handler_t screenHandlers[] = {
 #ifdef OPL_EVO_STANDALONE
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
-                                                 {&evoUiHandleInputControllers, &evoUiRenderControllers, 1},
-                                                 {&evoUiHandleInputDiagnostics, &evoUiRenderDiagnostics, 1}
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputControllers, &evoUiRenderControllers, 1},
+    {&evoUiHandleInputDiagnostics, &evoUiRenderDiagnostics, 1}
 #elif defined(OPL_EVO)
-                                                 {&evoUiHandleInputMain, &evoUiRenderMain, 0},
+    {&evoUiHandleInputMain, &evoUiRenderMain, 0},
 #else
-                                                 {&menuHandleInputMain, &menuRenderMain, 0},
+    {&menuHandleInputMain, &menuRenderMain, 0},
 #endif
 #ifndef OPL_EVO_STANDALONE
-                                                 {&menuHandleInputMenu, &menuRenderMenu, 1},
-                                                 {&menuHandleInputInfo, &menuRenderInfo, 1},
-                                                 {&menuHandleInputGameMenu, &menuRenderGameMenu, 1},
-                                                {&menuHandleInputAppMenu, &menuRenderAppMenu, 1}
+    {&menuHandleInputMenu, &menuRenderMenu, 1},
+    {&menuHandleInputInfo, &menuRenderInfo, 1},
+    {&menuHandleInputGameMenu, &menuRenderGameMenu, 1},
+    {&menuHandleInputAppMenu, &menuRenderAppMenu, 1}
 #ifdef OPL_EVO
-                                                ,
-                                                {&evoUiHandleInputControllers, &evoUiRenderControllers, 1},
-                                                 {&evoUiHandleInputDiagnostics, &evoUiRenderDiagnostics, 1}
+    ,
+    {&evoUiHandleInputControllers, &evoUiRenderControllers, 1},
+    {&evoUiHandleInputDiagnostics, &evoUiRenderDiagnostics, 1}
 #endif
 #endif
 };

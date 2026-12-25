@@ -11,7 +11,8 @@
 
 #include <stdio.h>
 
-typedef struct {
+typedef struct
+{
     int artwork;
     int widescreen;
     int notifications;
@@ -177,7 +178,8 @@ void evoSettingsGetValue(int id, char *value, size_t valueSize)
             snprintf(value, valueSize, "%s",
                      settings.videoMode == 1 ? "PAL" :
                      settings.videoMode == 2 ? "NTSC" :
-                     settings.videoMode == 3 ? "480p" : "Auto");
+                     settings.videoMode == 3 ? "480p" :
+                                               "Auto");
             return;
         default:
             value[0] = '\0';
