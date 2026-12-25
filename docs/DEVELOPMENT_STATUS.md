@@ -6,7 +6,7 @@ and update it at the end.
 ## Now
 
 - Version in the source: 0.28.0-alpha (not released). Last release: 0.27.0-alpha.
-- Next task: the hardware tests BT-01 to BT-14 in `OPL_EVOLUTION_TEST_PLAN.md`, on
+- Next task: the hardware tests BT-01 to BT-15 in `OPL_EVOLUTION_TEST_PLAN.md`, on
   the owner's SCPH-75001. Then roadmap step 6.
 
 ## Builds
