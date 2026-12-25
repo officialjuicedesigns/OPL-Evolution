@@ -232,3 +232,45 @@ difference from commit `3e3f34e9f94b058f7fd5b13727cb86e94fd3b35d` is release-blo
 | E-02 | Select a known-good PS1 game and press X | Evolution yields before direct POPStarter execution | **NOT RUN - 0.9.7 hardware build required** |
 | E-03 | Open General, Display, or Audio settings | Modal dialog starts from original OPL rendering context and remains controllable | **NOT RUN - 0.9.7 hardware build required** |
 | E-04 | Cancel a modal dialog | Evolution restores the same section without rescanning or losing selection | **NOT RUN - 0.9.7 hardware build required** |
+
+## Version 0.28 USB start and bug fix tests
+
+Automated, 2026-12-25: a clean `make evolution` and `make -C boot` pass, and the
+host tests of `boot/boot_core.c` pass (configuration, search order, wait time,
+damaged files). No emulator or console was used.
+
+Do these tests on the SCPH-75001. Keep the old OPL on the memory card.
+
+| ID | Test | Expected result | Status |
+| --- | --- | --- | --- |
+| BT-01 | Free McBoot menu item with `mass:/OPL-EVOLUTION.ELF` | The dashboard opens | **NOT RUN — real hardware required** |
+| BT-02 | Cold start 10 times with BT-01 | It starts 10 times | **NOT RUN — real hardware required** |
+| BT-03 | Automatic start with `LK_Auto_E1`, drive connected | The dashboard opens with no input | **NOT RUN — real hardware required** |
+| BT-04 | Automatic start, drive removed | The PS2 menu opens | **NOT RUN — real hardware required** |
+| BT-05 | OPL-EVO-BOOT with a FAT32 drive | Short text, then the dashboard | **NOT RUN — real hardware required** |
+| BT-06 | OPL-EVO-BOOT, drive removed | After about 10 seconds: "No USB drive was detected" and the recovery menu | **NOT RUN — real hardware required** |
+| BT-07 | Hold SELECT in OPL-EVO-BOOT. Try all three buttons | Each button does what the menu says | **NOT RUN — real hardware required** |
+| BT-08 | OPL-EVO-BOOT with a file that was cut to half size | "damaged or incomplete", no black screen | **NOT RUN — real hardware required** |
+| BT-09 | OPL-EVO-BOOT with an exFAT drive | The dashboard opens | **NOT RUN — real hardware required** |
+| BT-10 | Settings files only on USB: change a value, save, restart from USB | The value stays, and nothing new is on the memory card | **NOT RUN — real hardware required** |
+| BT-11 | Start one PS2 and one PS1 game after a USB start | Both games start | **NOT RUN — real hardware required** |
+| BT-12 | On a test VMC: select another size and press Create | It asks first, and Circle keeps the card | **NOT RUN — real hardware required** |
+| BT-13 | Press all buttons while a VMC is created | The page stays until it ends | **NOT RUN — real hardware required** |
+| BT-14 | Connect the USB drive after the dashboard opens | PS1 and PS2 games both appear | **NOT RUN — real hardware required** |
+
+## Compatibility matrix
+
+"Owner" means a report from the project owner on a real PS2, before 0.28.
+
+| Item | State |
+| --- | --- |
+| PS2 Slim, Free McBoot, USB FAT32 | Real hardware tested (owner) |
+| PS2 games from USB | Real hardware tested (owner) |
+| PS1 games through POPStarter | Real hardware tested (owner), slow start |
+| Missing artwork | Real hardware tested (owner, 0.3.1) |
+| USB start through Free McBoot, OPL-EVO-BOOT | Compiled, unverified on hardware |
+| Virtual memory cards | Compiled, no recorded hardware result |
+| PS2 Fat, internal HDD, MX4SIO, iLink, SMB, exFAT | Compiled, unverified in Evolution |
+| MMCE as a device, homebrew library | Not implemented |
+| In-game reset | Original OPL return worked in 0.3.1. Unverified in the standalone ELF |
+| Display modes, missing or invalid files, large libraries, repeated starts, low memory | Unverified |

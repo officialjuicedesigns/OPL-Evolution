@@ -2,6 +2,9 @@
 
 This document maps upstream OPL at commit `3e3f34e9f94b058f7fd5b13727cb86e94fd3b35d`. It was prepared after the untouched baseline build and before application-source changes.
 
+> Some sections describe the 0.2 design, in which original OPL started first. The
+> current ELF starts in Evolution. See `CLAUDE.md` for the current structure.
+
 ## Runtime shape
 
 OPL is a native PlayStation 2 program split across:

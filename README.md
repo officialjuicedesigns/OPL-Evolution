@@ -40,6 +40,10 @@ See [deployment and recovery instructions](dist/OPL-EVOLUTION/README-DEPLOYMENT.
 the [test plan](docs/OPL_EVOLUTION_TEST_PLAN.md), and the
 [architecture notes](docs/OPL_EVOLUTION_ARCHITECTURE.md).
 
+To start Evolution directly from a USB drive through Free McBoot, see
+[Start from USB](docs/EXTERNAL_STORAGE_BOOT.md). Developers and coding agents start with
+[CLAUDE.md](CLAUDE.md).
+
 ## Alpha limitations
 
 - This is not an official Open PS2 Loader release.
