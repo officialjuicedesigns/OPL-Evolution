@@ -594,7 +594,7 @@ static void evoMemoryCardStatusCompact(int port, char *text, size_t size)
         evoMemoryCardFormatted[port] == MC_FORMATTED) {
         const int freeTenths = (evoMemoryCardFree[port] * 10) / 1024;
         if (freeTenths > 0)
-            snprintf(text, size, "%d.%d MB free",
+            snprintf(text, size, "%d.%d MB",
                      freeTenths / 10, freeTenths % 10);
         else
             snprintf(text, size, "Ready");
@@ -637,6 +637,20 @@ static int evoDrawTexture(int textureId, int x, int y, int width, int height, u6
         return 1;
     }
     return 0;
+}
+
+/*
+ * Draw the PS2 cover inside its 95x174 frame. The art is drawn with
+ * SCALING_RATIO, so a 116 pixel width shrinks to 87 only in 16:9 mode. In 4:3
+ * mode, scale both sides to keep the shape, and center the art.
+ */
+static int evoDrawPs2Cover(void)
+{
+    const int frameWidth = 87;
+    const int height = (166 * frameWidth) / rmWideScale(116);
+    const int width = (116 * frameWidth) / rmWideScale(116);
+
+    return evoEngineDrawSelectedCover(421, 71 + (166 - height) / 2, width, height);
 }
 
 static void evoDrawOutline(int x, int y, int width, int height, u64 color)
@@ -749,9 +763,10 @@ static void evoDrawStatusStrip(const char *message)
     int height;
 
     rmGetScreenExtents(&width, &height);
-    rmDrawRect(0, height - 30, width, 30, evoColPanelStrong);
-    rmDrawLine(0, height - 30, width, height - 30, evoColBlue);
-    fntRenderString(EVO_MAIN_FONT, 12, height - 23, ALIGN_NONE, width - 24, 22, message, evoColMuted);
+    /* Cover the whole button legend of the background. It does not apply here. */
+    rmDrawRect(0, height - 48, width, 48, evoColPanelStrong);
+    rmDrawLine(0, height - 48, width, height - 48, evoColBlue);
+    fntRenderString(EVO_MAIN_FONT, 20, height - 41, ALIGN_NONE, width - 40, 22, message, evoColMuted);
 }
 
 static void evoDrawNavigation(void)
@@ -834,7 +849,7 @@ static void evoDrawSelectionPanel(void)
         rmDrawLine(400, 52, 400, 345, evoColCyan);
     evoDrawOutline(417, 67, 95, 174, evoColBlue);
     if (!(evoLibraryFilter == EVO_LIBRARY_PS2 &&
-          evoEngineDrawSelectedCover(421, 71, 116, 166)))
+          evoDrawPs2Cover()))
         fntRenderString(EVO_MAIN_FONT, 464, 143, ALIGN_CENTER, 84, 24, "NO ART", evoColMuted);
 
     snprintf(countText, sizeof(countText), "%d of %d", position, total);
@@ -848,7 +863,7 @@ static void evoDrawSelectionPanel(void)
     evoDrawSmallText(529, 214, 98, "ITEM", evoColCyan);
     evoDrawSmallText(529, 231, 98, countText, evoColMuted);
     evoDrawOutline(408, 264, 219, 58, evoColBlue);
-    evoDrawSmallText(417, 274, 201, "Press X to open the selected title.", evoColMuted);
+    evoDrawSmallText(417, 274, 201, "Press X to open this title.", evoColMuted);
 }
 
 static void evoDrawLibrary(void)
@@ -901,9 +916,9 @@ static void evoDrawSystemCards(void)
 
     evoDrawControllerIcon(27, 372, evoColMuted);
     evoDrawControllerIcon(27, 400, evoColMuted);
-    evoDrawSmallText(48, 365, 78, "DUALSHOCK 2", evoColWhite);
+    evoDrawSmallText(48, 365, 102, "DUALSHOCK 2", evoColWhite);
     evoDrawSmallText(48, 378, 78, controller1, evoColMuted);
-    evoDrawSmallText(48, 393, 78, "DUALSHOCK 2", evoColWhite);
+    evoDrawSmallText(48, 393, 102, "DUALSHOCK 2", evoColWhite);
     evoDrawSmallText(48, 406, 78, controller2, evoColMuted);
     if (controller1Connected)
         rmDrawRect(132, 377, 18, 4, evoColGreen);
@@ -917,11 +932,17 @@ static void evoDrawSystemCards(void)
     evoDrawSmallText(264, 365, 46, "SLOT 2", evoColWhite);
     evoDrawSmallText(264, 381, 46, memoryCard2, evoColMuted);
     if (evoMemoryCardType[0] == MC_TYPE_PS2 &&
-        evoMemoryCardFormatted[0] == MC_FORMATTED)
+        evoMemoryCardFormatted[0] == MC_FORMATTED) {
+        if ((evoMemoryCardFree[0] * 10) / 1024 > 0)
+            evoDrawSmallText(193, 393, 50, "free", evoColMuted);
         rmDrawRect(193, 407, 44, 3, evoColGreen);
+    }
     if (evoMemoryCardType[1] == MC_TYPE_PS2 &&
-        evoMemoryCardFormatted[1] == MC_FORMATTED)
+        evoMemoryCardFormatted[1] == MC_FORMATTED) {
+        if ((evoMemoryCardFree[1] * 10) / 1024 > 0)
+            evoDrawSmallText(264, 393, 46, "free", evoColMuted);
         rmDrawRect(264, 407, 40, 3, evoColGreen);
+    }
 
     evoDrawStorageIcon(329, 369, evoColMuted);
     evoDrawSmallText(349, 366, 63, "HDD", evoColWhite);
@@ -983,7 +1004,7 @@ static void evoDrawHome(void)
     evoDrawEngineList(174, 88, 211, 41, 6);
 
     evoDrawOutline(417, 67, 95, 174, evoColBlue);
-    if (!evoEngineDrawSelectedCover(421, 71, 116, 166))
+    if (!evoDrawPs2Cover())
         fntRenderString(EVO_MAIN_FONT, 464, 143, ALIGN_CENTER, 84, 22, "NO ART", evoColMuted);
 
     evoDrawSmallText(529, 67, 98, "TITLE", evoColCyan);
@@ -1287,7 +1308,7 @@ static void evoDrawSettings(void)
     evoDrawSmallText(529, 268, 98, "Discard / Back", evoColMuted);
     evoDrawSmallText(174, 330, 340,
                      evoSettingsNotice[0] ? evoSettingsNotice :
-                                            "Display-mode changes take effect after restarting Evolution.",
+                                            "Restart Evolution to apply display changes.",
                      evoSettingsNotice[0] ? evoColCyan : evoColMuted);
 }
 
@@ -1295,6 +1316,7 @@ static void evoDrawPs1(void)
 {
     char countText[48];
     char title[EVO_PS1_NAME_MAX];
+    char notice[sizeof(evoPs1Notice)];
     int first;
     int row;
 
@@ -1347,7 +1369,9 @@ static void evoDrawPs1(void)
     snprintf(countText, sizeof(countText), "%d of %d", evoPs1GameCount > 0 ? evoPs1Selection + 1 : 0, evoPs1GameCount);
     evoDrawText(529, 252, "ITEM", evoColCyan);
     evoDrawText(529, 274, countText, evoColMuted);
-    fntRenderString(EVO_MAIN_FONT, 414, 311, ALIGN_NONE, 210, 28, evoPs1Notice, evoColMuted);
+    snprintf(notice, sizeof(notice), "%s", evoPs1Notice);
+    fntFitString(EVO_MAIN_FONT, notice, 210);
+    fntRenderString(EVO_MAIN_FONT, 414, 299, ALIGN_NONE, 210, 28, notice, evoColMuted);
 }
 
 static void evoDrawSection(void)
@@ -2005,7 +2029,7 @@ void evoUiRenderControllers(void)
                 evoControllerNotice[0] ? evoControllerNotice : "Confirm: pairing and PADEMU settings",
                 evoColMuted);
     evoDrawSystemCards();
-    evoDrawStatusStrip("Up/Down: Inspect player  |  Confirm: Settings  |  Square: Re-enable 2 wireless slots  |  Back");
+    evoDrawStatusStrip("Up/Down: Player  |  Confirm: Settings  |  Square: Re-enable wireless  |  Back");
 }
 
 void evoUiHandleInputControllers(void)

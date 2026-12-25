@@ -27,6 +27,11 @@ Fixed
 - The game list could be freed while the screen was drawing it.
 - Settings on USB were not found when the drive was slow, and a start from a
   folder such as `mass:/OPL/` was not seen as a USB start.
+- In 4:3 mode, PS2 covers were wider than their frame and overlapped the game
+  details. They now fit the frame and keep their shape.
+- Text was cut off in the status panels, Settings, Library, and the PS1 page.
+- The help bar on Controllers and Diagnostics covered half of the button legend.
+  It now replaces the legend there.
 
 Changed
 

@@ -257,6 +257,7 @@ Do these tests on the SCPH-75001. Keep the old OPL on the memory card.
 | BT-12 | On a test VMC: select another size and press Create | It asks first, and Circle keeps the card | **NOT RUN — real hardware required** |
 | BT-13 | Press all buttons while a VMC is created | The page stays until it ends | **NOT RUN — real hardware required** |
 | BT-14 | Connect the USB drive after the dashboard opens | PS1 and PS2 games both appear | **NOT RUN — real hardware required** |
+| BT-15 | Open Home, Library, Settings, and Controllers with "Widescreen layout" off, then on (restart after the change) | Covers stay in their frame. No text is cut off or covered | **NOT RUN — real hardware required** |
 
 ## Compatibility matrix
 
