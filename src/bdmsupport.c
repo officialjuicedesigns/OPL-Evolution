@@ -66,11 +66,16 @@ int bdmFindPartition(char *target, const char *name, int write)
     return 0;
 }
 
-static unsigned int BdmGeneration = 0;
+static volatile unsigned int BdmGeneration = 0;
 
 static void bdmEventHandler(void *packet, void *opt)
 {
     BdmGeneration++;
+}
+
+unsigned int bdmGetGeneration(void)
+{
+    return BdmGeneration;
 }
 
 static void bdmLoadBlockDeviceModules(void)
@@ -925,6 +930,22 @@ static int bdmGetATADeviceId()
         }
     }
     return -1;
+}
+
+// Waits until any mass device is mounted. Returns 0 when none appears in time.
+int bdmWaitForAnyDevice(u32 timeoutMs)
+{
+    const u32 RETRY_DELAY = 100;
+
+    for (u32 waited = 0;; waited += RETRY_DELAY) {
+        for (int i = 0; i < MAX_BDM_DEVICES; i++) {
+            if (bdmDeviceIsPresent(i))
+                return 1;
+        }
+        if (waited >= timeoutMs)
+            return 0;
+        DelayThread(RETRY_DELAY * 1000);
+    }
 }
 
 int bdmHDDIsPresent(u32 timeoutMs)

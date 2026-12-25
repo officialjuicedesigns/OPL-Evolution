@@ -44,6 +44,7 @@ typedef struct
 
 void bdmInit(item_list_t *itemList);
 int bdmFindPartition(char *target, const char *name, int write);
+unsigned int bdmGetGeneration(void);
 void bdmLoadModules(void);
 void bdmLaunchGame(item_list_t *itemList, int id, config_set_t *configSet);
 
@@ -52,5 +53,6 @@ void bdmEnumerateDevices();
 
 void bdmResolveLBA_UDMA(bdm_device_data_t *pDeviceData);
 int bdmHDDIsPresent(u32 timeoutMs);
+int bdmWaitForAnyDevice(u32 timeoutMs);
 
 #endif

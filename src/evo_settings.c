@@ -21,6 +21,7 @@ typedef struct {
     int autorefresh;
     int confirmButton;
     int videoMode;
+    int writeOps;
 } evo_settings_state_t;
 
 static const char *const settingNames[EVO_SETTING_COUNT] = {
@@ -33,6 +34,7 @@ static const char *const settingNames[EVO_SETTING_COUNT] = {
     "Automatic refresh",
     "Confirm button",
     "Video mode",
+    "Write operations",
 };
 
 static evo_settings_state_t settings;
@@ -54,6 +56,7 @@ void evoSettingsBegin(void)
     settings.autorefresh = gAutoRefresh;
     settings.confirmButton = gSelectButton;
     settings.videoMode = gVMode;
+    settings.writeOps = gEnableWrite;
     settingsSelection = 0;
 }
 
@@ -121,6 +124,9 @@ void evoSettingsChange(int direction)
             else if (settings.videoMode > 3)
                 settings.videoMode = 0;
             break;
+        case EVO_SETTING_WRITE_OPS:
+            settings.writeOps = evoSettingsToggle(settings.writeOps);
+            break;
     }
 }
 
@@ -160,6 +166,9 @@ void evoSettingsGetValue(int id, char *value, size_t valueSize)
         case EVO_SETTING_AUTOREFRESH:
             enabled = settings.autorefresh;
             break;
+        case EVO_SETTING_WRITE_OPS:
+            enabled = settings.writeOps;
+            break;
         case EVO_SETTING_CONFIRM_BUTTON:
             snprintf(value, valueSize, "%s",
                      settings.confirmButton == KEY_CROSS ? "Cross" : "Circle");
@@ -189,6 +198,7 @@ int evoSettingsSave(void)
     gAutoRefresh = settings.autorefresh;
     gSelectButton = settings.confirmButton;
     gVMode = settings.videoMode;
+    gEnableWrite = settings.writeOps;
 
     /*
      * Reuse OPL's proven config serializer and storage discovery only.  No
